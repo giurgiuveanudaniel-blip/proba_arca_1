@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>aaa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body { background:#0f172a; color:#f1f5f9; font-family:Inter,system-ui,sans-serif; -webkit-tap-highlight-color:transparent; }
+    button { touch-action:manipulation; cursor:pointer; }
+    .chapter-btn, .nav-btn, .section-btn, .answer-btn, .main-btn { border-radius:12px; transition:background-color .15s, transform .1s; }
+    .chapter-btn:active,.nav-btn:active,.section-btn:active,.answer-btn:active,.main-btn:active { transform:scale(0.97); }
+    .answer-btn  { min-height:52px; display:block; width:100%; text-align:left; }
+    .nav-btn, .section-btn { min-height:44px; }
+    .main-btn    { min-height:52px; display:block; width:100%; }
+    .chapter-btn { min-height:60px; display:flex; align-items:center; width:100%; }
+    .progress-bar { transition: width 0.3s ease; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <script id="data-json" type="application/json">{"titlu":"aaa","descriere":"adass","obiective":"adcdcdc","folder":"ssd","culoareHeader":"black","caps":[{"titlu":"asas","obiective":"asasds","youtube":"https://youtu.be/ESXhWfHsMjA?si=QzrC41Aq2B8AlIUk","notiuni":"asas","retinut":"ascasc","inf":["images/cap1_infografic1.jpg"],"harta":["images/cap1_hartamintala.jpg"],"quiz":[{"q":"asasc","a":["ascasc","ascacs","ascasc","ascasc"]}]}]}</script>
+  <div id="app"></div>
+
+  <script>
+    const data = JSON.parse(document.getElementById('data-json').textContent);
+
+    // ── UTILITĂȚI ─────────────────────────────────────────────────────────────
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function footer() {
+      return '<footer class="mt-10 mb-8 text-center text-slate-500 text-sm">by ARCA Method</footer>';
+    }
+
+    function progressBar(current, total) {
+      const pct = total > 0 ? Math.round(current / total * 100) : 0;
+      return `
+        <div class="flex justify-between text-xs text-slate-400 mb-1">
+          <span>Întrebarea ${current + 1} din ${total}</span>
+          <span class="text-blue-400 font-semibold">${pct}%</span>
+        </div>
+        <div class="w-full bg-slate-700 rounded-full h-1.5 mb-4">
+          <div class="progress-bar bg-blue-500 h-1.5 rounded-full" style="width:${pct}%"></div>
+        </div>
+      `;
+    }
+
+    // ── MEDIA ─────────────────────────────────────────────────────────────────
+    function youtubeEmbedUrl(url) {
+      if (!url) return null;
+      url = url.trim();
+      let id = null;
+      const short = url.match(/youtu\.be\/([^?&\s]+)/);
+      if (short) id = short[1];
+      const long  = url.match(/[?&]v=([^&\s]+)/);
+      if (long)  id = long[1];
+      const emb   = url.match(/embed\/([^?&\s]+)/);
+      if (emb)   id = emb[1];
+      return id ? 'https://www.youtube.com/embed/' + id + '?rel=0' : null;
+    }
+
+    function renderYoutube(url) {
+      const src = youtubeEmbedUrl(url);
+      if (!src) return '';
+      return `
+        <div class="mb-4">
+          <div class="text-xs text-slate-400 mb-2">▶ Video</div>
+          <div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;">
+            <iframe src="${src}"
+              style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;"
+              allowfullscreen loading="lazy" title="Video capitol"></iframe>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderImageBlock(list, emptyText) {
+      if (!Array.isArray(list) || !list.length)
+        return '<div class="text-slate-500 text-sm italic">' + esc(emptyText) + '</div>';
+      return list.map(src =>
+        '<img src="' + esc(src) + '" alt="" class="w-full rounded-xl mb-3" loading="lazy">'
+      ).join('');
+    }
+
+    // ── HOME ──────────────────────────────────────────────────────────────────
+    function renderHome() {
+      const app = document.getElementById('app');
+      const chapterButtons = data.caps.map((c, i) => `
+        <button class="chapter-btn w-full bg-slate-800 hover:bg-slate-700 p-4 mb-2 gap-4"
+          onclick="renderChapter(${i},'exp')">
+          <span class="text-blue-400 font-bold text-lg min-w-[2rem] text-center">${i + 1}</span>
+          <span class="flex-1 text-left">
+            <div class="text-xs text-slate-400 mb-0.5">Capitol ${i + 1}</div>
+            <div class="font-semibold text-white leading-snug">${esc(c.titlu || ('Capitol ' + (i + 1)))}</div>
+          </span>
+          <span class="text-slate-500 text-lg">›</span>
+        </button>
+      `).join('');
+
+      app.innerHTML = `
+        <div class="max-w-2xl mx-auto p-4 pb-8">
+          <header class="relative h-48 sm:h-64 rounded-2xl overflow-hidden mb-6 bg-slate-900">
+            <img src="images/header.jpg" alt="" class="absolute inset-0 w-full h-full object-cover" onerror="this.style.display='none'">
+            <div class="absolute inset-0 bg-black opacity-40"></div>
+            <div class="absolute inset-x-0 bottom-0 p-4" style="background:${data.culoareHeader};opacity:.88;">
+              <h1 class="text-xl sm:text-2xl font-bold text-white leading-tight">${esc(data.titlu || 'Manual ARCA')}</h1>
+            </div>
+          </header>
+
+          ${data.descriere ? `<div class="mb-4 text-slate-300 text-sm leading-relaxed whitespace-pre-line">${esc(data.descriere)}</div>` : ''}
+
+          ${data.obiective ? `
+            <div class="mb-5 bg-amber-950 border border-amber-800 rounded-2xl p-4">
+              <div class="text-amber-400 font-semibold text-sm mb-2">🎯 Ce vei învăța în acest manual</div>
+              <ul class="space-y-1">
+                ${data.obiective.split('\n').filter(l => l.trim()).map(l =>
+                  `<li class="flex gap-2 text-sm text-amber-100"><span class="text-amber-500 mt-0.5">✓</span><span>${esc(l.trim())}</span></li>`
+                ).join('')}
+              </ul>
+            </div>
+          ` : ''}
+
+          <div>
+            ${chapterButtons}
+            <button class="main-btn bg-blue-600 hover:bg-blue-700 p-4 font-semibold mt-3 text-base"
+              onclick="startGeneralQuiz()">🎯 Quiz general</button>
+          </div>
+          ${footer()}
+        </div>
+      `;
+    }
+
+    // ── NAVIGARE CAPITOL ──────────────────────────────────────────────────────
+    function chapterNav(index) {
+      let html = '<div class="flex flex-wrap gap-2 mb-5">';
+      html += '<button class="nav-btn bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm" onclick="renderHome()">← Acasă</button>';
+      if (index > 0)
+        html += `<button class="nav-btn bg-slate-700 hover:bg-slate-600 px-4 py-2 text-sm" onclick="renderChapter(${index - 1},'exp')">‹ Anterior</button>`;
+      if (index < data.caps.length - 1)
+        html += `<button class="nav-btn bg-slate-700 hover:bg-slate-600 px-4 py-2 text-sm" onclick="renderChapter(${index + 1},'exp')">Următor ›</button>`;
+      html += '</div>';
+      return html;
+    }
+
+    function sectionTabs(index, active) {
+      const tabs = [
+        ['exp',  '📖 Explicații'],
+        ['ret',  '📌 De reținut'],
+        ['viz',  '🖼 Vizual'],
+        ['quiz', '🎯 Quiz']
+      ];
+      let html = '<div class="flex flex-wrap gap-2 mb-5">';
+      tabs.forEach(t => {
+        const cls = t[0] === active ? 'bg-blue-600 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-200';
+        html += `<button class="section-btn px-3 py-2 text-sm ${cls}" onclick="renderChapter(${index},'${t[0]}')">${t[1]}</button>`;
+      });
+      html += '</div>';
+      return html;
+    }
+
+    function chapterHeader(c, index) {
+      const obiectiveHtml = c.obiective ? `
+        <div class="mt-3 bg-amber-950 border border-amber-800 rounded-xl p-3">
+          <div class="text-amber-400 font-semibold text-xs mb-1.5">🎯 La finalul acestui capitol vei ști să</div>
+          <ul class="space-y-1">
+            ${c.obiective.split('\n').filter(l => l.trim()).map(l =>
+              `<li class="flex gap-2 text-xs text-amber-100"><span class="text-amber-500">✓</span><span>${esc(l.trim())}</span></li>`
+            ).join('')}
+          </ul>
+        </div>
+      ` : '';
+      return `
+        <div class="mb-4">
+          <div class="text-xs text-slate-400">Capitol ${index + 1} din ${data.caps.length}</div>
+          <h2 class="text-xl font-bold leading-snug">${esc(c.titlu || ('Capitol ' + (index + 1)))}</h2>
+          ${obiectiveHtml}
+        </div>
+      `;
+    }
+
+    // ── RENDER CAPITOL ────────────────────────────────────────────────────────
+    function renderChapter(index, section) {
+      const app = document.getElementById('app');
+      const c   = data.caps[index];
+      let content = '';
+
+      if (section === 'exp')
+        content = '<div class="bg-slate-800 rounded-2xl p-4 text-slate-200 text-sm leading-relaxed whitespace-pre-line">' + esc(c.notiuni || '') + '</div>';
+
+      if (section === 'ret')
+        content = '<div class="bg-slate-800 rounded-2xl p-4 text-slate-200 text-sm leading-relaxed whitespace-pre-line">' + esc(c.retinut || '') + '</div>';
+
+      if (section === 'viz')
+        content = '<div class="bg-slate-800 rounded-2xl p-4 space-y-1">'
+          + renderYoutube(c.youtube)
+          + renderImageBlock(c.inf,   'Nu există infografice.')
+          + renderImageBlock(c.harta, 'Nu există hartă mintală.')
+          + '</div>';
+
+      if (section === 'quiz') {
+        app.innerHTML = `
+          <div class="max-w-2xl mx-auto p-4 pb-8">
+            ${chapterNav(index)}
+            ${chapterHeader(c, index)}
+            ${sectionTabs(index, section)}
+            <div id="quizArea"></div>
+            ${footer()}
+          </div>
+        `;
+        startChapterQuiz(c.quiz || [], index);
+        return;
+      }
+
+      app.innerHTML = `
+        <div class="max-w-2xl mx-auto p-4 pb-8">
+          ${chapterNav(index)}
+          ${chapterHeader(c, index)}
+          ${sectionTabs(index, section)}
+          ${content}
+          ${footer()}
+        </div>
+      `;
+    }
+
+    // ── QUIZ CAPITOL ──────────────────────────────────────────────────────────
+    function startChapterQuiz(questions, chapterIndex) {
+      const area = document.getElementById('quizArea');
+      if (!questions.length) {
+        area.innerHTML = '<div class="bg-slate-800 rounded-2xl p-4 text-slate-400 text-sm">Nu există întrebări pentru acest capitol.</div>';
+        return;
+      }
+      const qs = shuffle(questions).slice(0, Math.min(7, questions.length));
+      let idx = 0, score = 0;
+
+      function renderQ() {
+        if (idx >= qs.length) {
+          const pct = Math.round(score / qs.length * 100);
+          area.innerHTML = `
+            <div class="bg-slate-800 rounded-2xl p-5 text-center">
+              <div class="text-5xl font-bold ${pct >= 70 ? 'text-green-400' : 'text-amber-400'} mb-1">${pct}%</div>
+              <div class="text-slate-300 text-sm mb-4">${score} din ${qs.length} răspunsuri corecte</div>
+              <button class="main-btn bg-blue-600 hover:bg-blue-700 p-3 font-semibold"
+                onclick="renderChapter(${chapterIndex},'quiz')">Încearcă din nou</button>
+            </div>
+          `;
+          return;
+        }
+        const q = qs[idx];
+        const answers = shuffle((q.a || []).map((txt, i) => ({ txt, ok: i === 0 })));
+        area.innerHTML = `
+          <div class="bg-slate-800 rounded-2xl p-4">
+            ${progressBar(idx, qs.length)}
+            <div class="text-base font-semibold mb-4 leading-snug">${esc(q.q)}</div>
+            <div class="space-y-2">
+              ${answers.map(a => `
+                <button class="answer-btn bg-slate-700 hover:bg-slate-600 px-4 py-3 text-sm"
+                  onclick="answerChapter(${a.ok})">${esc(a.txt)}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      window.answerChapter = function(ok) { if (ok) score++; idx++; renderQ(); };
+      renderQ();
+    }
+
+    // ── QUIZ GENERAL ──────────────────────────────────────────────────────────
+    function startGeneralQuiz() {
+      let all = [];
+      data.caps.forEach(c => (c.quiz || []).forEach(q => all.push(q)));
+      const app = document.getElementById('app');
+
+      if (!all.length) {
+        app.innerHTML = `
+          <div class="max-w-2xl mx-auto p-4 pb-8">
+            <button class="nav-btn bg-blue-600 px-4 py-2 text-sm mb-4" onclick="renderHome()">← Acasă</button>
+            <div class="bg-slate-800 rounded-2xl p-4 text-slate-400 text-sm">Nu există întrebări în manual.</div>
+            ${footer()}
+          </div>
+        `;
+        return;
+      }
+
+      const selected = shuffle(all).slice(0, Math.min(20, all.length));
+      let idx = 0, score = 0;
+      const errors = [];
+
+      function renderQ() {
+        if (idx >= selected.length) {
+          const nota = (score / selected.length * 9 + 1).toFixed(1);
+          const pct  = Math.round(score / selected.length * 100);
+          app.innerHTML = `
+            <div class="max-w-2xl mx-auto p-4 pb-8">
+              <button class="nav-btn bg-blue-600 px-4 py-2 text-sm mb-4" onclick="renderHome()">← Acasă</button>
+              <div class="bg-slate-800 rounded-2xl p-5 text-center mb-4">
+                <div class="text-6xl font-bold ${pct >= 70 ? 'text-green-400' : 'text-amber-400'} mb-1">${nota}</div>
+                <div class="text-slate-400 text-sm">${score} / ${selected.length} corecte · ${pct}%</div>
+                <button class="main-btn bg-blue-600 hover:bg-blue-700 px-6 py-3 font-semibold mt-4"
+                  onclick="startGeneralQuiz()">Încearcă din nou</button>
+              </div>
+              ${errors.length ? `
+                <div class="bg-slate-800 rounded-2xl p-4">
+                  <div class="font-semibold text-red-400 mb-3">Greșeli (${errors.length})</div>
+                  ${errors.map(e => `
+                    <div class="mb-4 pb-4 border-b border-slate-700 last:border-0 text-sm">
+                      <div class="font-medium text-slate-200 mb-1">${esc(e.q)}</div>
+                      <div class="text-red-400 text-xs">✗ ${esc(e.given)}</div>
+                      <div class="text-green-400 text-xs">✓ ${esc(e.correct)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : '<div class="bg-slate-800 rounded-2xl p-4 text-green-400 text-center font-semibold">Fără greșeli! 🎉</div>'}
+              ${footer()}
+            </div>
+          `;
+          return;
+        }
+
+        const q       = selected[idx];
+        const answers = shuffle((q.a || []).map((txt, i) => ({ txt, ok: i === 0 })));
+        app.innerHTML = `
+          <div class="max-w-2xl mx-auto p-4 pb-8">
+            <button class="nav-btn bg-blue-600 px-4 py-2 text-sm mb-4" onclick="renderHome()">← Acasă</button>
+            <div class="bg-slate-800 rounded-2xl p-4">
+              ${progressBar(idx, selected.length)}
+              <div class="text-base font-semibold mb-4 leading-snug">${esc(q.q)}</div>
+              <div class="space-y-2">
+                ${answers.map(a => `
+                  <button class="answer-btn bg-slate-700 hover:bg-slate-600 px-4 py-3 text-sm"
+                    onclick='answerGeneral(${a.ok},"${a.txt.replace(/"/g,'&quot;')}","${(q.a[0]||'').replace(/"/g,'&quot;')}","${(q.q||'').replace(/"/g,'&quot;')}")'>${esc(a.txt)}</button>
+                `).join('')}
+              </div>
+            </div>
+            ${footer()}
+          </div>
+        `;
+      }
+
+      window.answerGeneral = function(ok, given, correct, qText) {
+        if (ok) score++; else errors.push({ q: qText, given, correct });
+        idx++; renderQ();
+      };
+      renderQ();
+    }
+
+    // ── SERVICE WORKER ────────────────────────────────────────────────────────
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+
+    renderHome();
+  </script>
+<!-- Code injected by live-server -->
+<script>
+	// <![CDATA[  <-- For SVG support
+	if ('WebSocket' in window) {
+		(function () {
+			function refreshCSS() {
+				var sheets = [].slice.call(document.getElementsByTagName("link"));
+				var head = document.getElementsByTagName("head")[0];
+				for (var i = 0; i < sheets.length; ++i) {
+					var elem = sheets[i];
+					var parent = elem.parentElement || head;
+					parent.removeChild(elem);
+					var rel = elem.rel;
+					if (elem.href && typeof rel != "string" || rel.length == 0 || rel.toLowerCase() == "stylesheet") {
+						var url = elem.href.replace(/(&|\?)_cacheOverride=\d+/, '');
+						elem.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + '_cacheOverride=' + (new Date().valueOf());
+					}
+					parent.appendChild(elem);
+				}
+			}
+			var protocol = window.location.protocol === 'http:' ? 'ws://' : 'wss://';
+			var address = protocol + window.location.host + window.location.pathname + '/ws';
+			var socket = new WebSocket(address);
+			socket.onmessage = function (msg) {
+				if (msg.data == 'reload') window.location.reload();
+				else if (msg.data == 'refreshcss') refreshCSS();
+			};
+			if (sessionStorage && !sessionStorage.getItem('IsThisFirstTime_Log_From_LiveServer')) {
+				console.log('Live reload enabled.');
+				sessionStorage.setItem('IsThisFirstTime_Log_From_LiveServer', true);
+			}
+		})();
+	}
+	else {
+		console.error('Upgrade your browser. This Browser is NOT supported WebSocket for Live-Reloading.');
+	}
+	// ]]>
+</script>
+</body>
+</html>
